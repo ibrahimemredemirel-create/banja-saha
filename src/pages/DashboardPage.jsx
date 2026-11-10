@@ -176,9 +176,21 @@ const DashboardPage = () => {
     setSelectedMonths([]);
   };
 
+  // Helper: Bir ziyaretin tesise ait olup olmadığını kontrol et (hem ID hem Tesis Adı ile)
+  const isVisitForFacility = (v, fac) => {
+    if (!v || !fac) return false;
+    if (v.facilityId && fac.id && String(v.facilityId).trim() === String(fac.id).trim()) return true;
+    if (v.tesisAdi && fac.tesis) {
+      const vName = String(v.tesisAdi).trim().toLocaleLowerCase('tr-TR');
+      const fName = String(fac.tesis).trim().toLocaleLowerCase('tr-TR');
+      if (vName && fName && vName === fName) return true;
+    }
+    return false;
+  };
+
   // İl ve kategori filtresine uyan tesislerin tüm ziyaretleri
   const facFilteredVisits = visits.filter(v =>
-    filteredFacilities.some(f => f.id === v.facilityId)
+    filteredFacilities.some(f => isVisitForFacility(v, f))
   );
 
   // Zaman filtresi de uygulanmış ziyaretler (selectedMonths boşsa Tüm Zamanlar)
@@ -191,8 +203,9 @@ const DashboardPage = () => {
       });
 
   // Data subsets for each card
-  const visitedFacilityIds = new Set(filteredVisits.map(v => v.facilityId));
-  const visitedFacilitiesList = filteredFacilities.filter(f => visitedFacilityIds.has(f.id));
+  const visitedFacilitiesList = filteredFacilities.filter(f =>
+    filteredVisits.some(v => isVisitForFacility(v, f))
+  );
 
   const thisMonthVisitsList = sortVisitsLatestFirst(
     facFilteredVisits.filter(v => normalizeDateToISO(v.ziyaretTarihi).startsWith(currentYearMonth))
@@ -314,8 +327,8 @@ const DashboardPage = () => {
   const groupVisitsByFacility = (visitItems = []) => {
     const map = new Map();
     visitItems.forEach(v => {
-      const fac = facilities.find(f => f.id === v.facilityId);
-      const key = v.facilityId || v.tesisAdi || v.id;
+      const fac = facilities.find(f => isVisitForFacility(v, f));
+      const key = fac?.id || v.facilityId || v.tesisAdi || v.id;
       if (!map.has(key)) {
         map.set(key, {
           key,
@@ -338,30 +351,66 @@ const DashboardPage = () => {
     ? Math.min(100, Math.round((ziyaretEdilenTesisSayisi / kayitliTesisSayisi) * 100))
     : 0;
 
-  // En çok etkileşime girilen (en çok ziyaret edilen) tesisler
+  // Sık etkileşime girilen tesisler (Son 1 ayda en çok gidilenler)
   const topInteractedFacilities = React.useMemo(() => {
+    const now = new Date();
+    // Son 30 gün başlangıç tarihi (YYYY-MM-DD)
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const thirtyDaysAgoISO = thirtyDaysAgo.toISOString().split('T')[0];
+    const todayISO = now.toISOString().split('T')[0];
+
     const list = filteredFacilities.map(fac => {
-      const facVisits = sortVisitsLatestFirst(filteredVisits.filter(v => v.facilityId === fac.id));
-      const latestVisit = facVisits[0] || null;
+      // Tesise ait tüm ziyaretler (tarihe göre yeniden eskiye)
+      const facAllVisits = sortVisitsLatestFirst(
+        facFilteredVisits.filter(v => isVisitForFacility(v, fac))
+      );
+
+      // Son 1 ay (son 30 gün) içindeki ziyaretler
+      const facLastMonthVisits = facAllVisits.filter(v => {
+        const iso = normalizeDateToISO(v.ziyaretTarihi);
+        if (!iso) return false;
+        return iso >= thirtyDaysAgoISO && iso <= todayISO;
+      });
+
+      // Filtrelenmiş ziyaretler (zaman filtresi aktifse)
+      const facFilteredVisitsList = sortVisitsLatestFirst(
+        filteredVisits.filter(v => isVisitForFacility(v, fac))
+      );
+
+      const latestVisit = facAllVisits[0] || null;
+
       return {
         facility: fac,
-        visitCount: facVisits.length,
+        lastMonthCount: facLastMonthVisits.length,
+        periodCount: facFilteredVisitsList.length,
+        totalCount: facAllVisits.length,
         latestVisit,
-        visits: facVisits
+        visits: facAllVisits,
+        lastMonthVisits: facLastMonthVisits
       };
-    }).filter(item => item.visitCount > 0);
+    }).filter(item => item.totalCount > 0);
 
+    // Sıralama mantığı:
+    // 1. Son 1 aydaki (veya seçili dönemdeki) ziyaret sayısı en yüksek olanlar
+    // 2. Eşitlikte: Toplam ziyaret sayısı en yüksek olanlar
+    // 3. Eşitlikte: En son ziyaret tarihi en yeni olanlar
     list.sort((a, b) => {
-      if (b.visitCount !== a.visitCount) {
-        return b.visitCount - a.visitCount;
+      const countA = selectedMonths.length > 0 ? a.periodCount : a.lastMonthCount;
+      const countB = selectedMonths.length > 0 ? b.periodCount : b.lastMonthCount;
+
+      if (countB !== countA) {
+        return countB - countA;
       }
-      const dateA = a.latestVisit?.ziyaretTarihi || '';
-      const dateB = b.latestVisit?.ziyaretTarihi || '';
+      if (b.totalCount !== a.totalCount) {
+        return b.totalCount - a.totalCount;
+      }
+      const dateA = normalizeDateToISO(a.latestVisit?.ziyaretTarihi) || '';
+      const dateB = normalizeDateToISO(b.latestVisit?.ziyaretTarihi) || '';
       return dateB.localeCompare(dateA);
     });
 
     return list.slice(0, 10);
-  }, [filteredFacilities, filteredVisits]);
+  }, [filteredFacilities, facFilteredVisits, filteredVisits, selectedMonths]);
 
   const getDashboardTitle = () => {
     if (selectedCities.length === 0) {
@@ -1201,11 +1250,13 @@ const DashboardPage = () => {
             <div>
               <span className="section-label" style={{ marginBottom: '0.2rem' }}>ETKİLEŞİM ANALİZİ</span>
               <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Flame size={18} color="#ff7b00" /> SIK ETKİLEŞİME GİRİLEN TESİSLER (EN ÇOK GÖRÜŞÜLENLER)
+                <Flame size={18} color="#ff7b00" /> SIK ETKİLEŞİME GİRİLEN TESİSLER (SON 1 AYDA EN ÇOK GİDİLENLER)
               </h3>
             </div>
             <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-              Filtrelere göre en çok ziyaret ve görüşme yapılan ilk 10 tesis
+              {selectedMonths.length > 0
+                ? 'Filtrelenen döneme göre en çok ziyaret edilen ilk 10 tesis'
+                : 'Ziyaret listesine göre son 1 ayda (son 30 gün) en çok gidilen ilk 10 tesis'}
             </span>
           </div>
 
@@ -1222,8 +1273,10 @@ const DashboardPage = () => {
                     <th style={{ width: '27%', padding: '0.65rem 0.6rem', fontSize: '0.75rem' }}>TESİS ADI</th>
                     <th style={{ width: '14%', padding: '0.65rem 0.5rem', fontSize: '0.75rem' }}>İL / İLÇE</th>
                     <th style={{ width: '10%', padding: '0.65rem 0.5rem', fontSize: '0.75rem', textAlign: 'center' }}>KATEGORİ</th>
-                    <th style={{ width: '12%', padding: '0.65rem 0.5rem', fontSize: '0.75rem', textAlign: 'center' }}>GÖRÜŞME SAYISI</th>
-                    <th style={{ width: '14%', padding: '0.65rem 0.5rem', fontSize: '0.75rem' }}>SON GÖRÜŞME</th>
+                    <th style={{ width: '13%', padding: '0.65rem 0.5rem', fontSize: '0.75rem', textAlign: 'center' }}>
+                      {selectedMonths.length > 0 ? 'DÖNEM GÖRÜŞME' : 'SON 1 AY GÖRÜŞME'}
+                    </th>
+                    <th style={{ width: '13%', padding: '0.65rem 0.5rem', fontSize: '0.75rem' }}>SON GÖRÜŞME</th>
                     <th style={{ width: '17%', padding: '0.65rem 0.5rem', fontSize: '0.75rem' }}>SON DURUM</th>
                   </tr>
                 </thead>
@@ -1272,9 +1325,20 @@ const DashboardPage = () => {
                           </span>
                         </td>
                         <td style={{ padding: '0.65rem 0.5rem', textAlign: 'center' }}>
-                          <span className="badge badge-success" style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0.25rem 0.6rem' }}>
-                            {item.visitCount} Görüşme
-                          </span>
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.15rem' }}>
+                            <span className="badge badge-success" style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0.2rem 0.6rem' }}>
+                              {selectedMonths.length > 0
+                                ? `${item.periodCount} Görüşme`
+                                : item.lastMonthCount > 0
+                                  ? `${item.lastMonthCount} Görüşme`
+                                  : `${item.totalCount} Görüşme`}
+                            </span>
+                            {selectedMonths.length === 0 && item.lastMonthCount > 0 && item.totalCount > item.lastMonthCount && (
+                              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
+                                Toplam: {item.totalCount}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td style={{ padding: '0.65rem 0.5rem', fontSize: '0.8rem' }}>
                           <div>{latest ? formatDateDisplay(latest.ziyaretTarihi) : '-'}</div>
@@ -1477,7 +1541,7 @@ const DashboardPage = () => {
                     <tbody>
                       {activeModal.items.map(f => {
                         const facVisits = sortVisitsLatestFirst(
-                          filteredVisits.filter(v => v.facilityId === f.id)
+                          filteredVisits.filter(v => isVisitForFacility(v, f))
                         );
                         const latest = facVisits[0] || {};
                         return (
