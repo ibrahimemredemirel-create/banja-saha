@@ -1261,89 +1261,18 @@ const DashboardPage = () => {
           </div>
         </div>
 
-        {/* 5. ZİYARET SONUÇ ÖZETİ (5 KART) */}
+        {/* TEKLİF & SÖZLEŞME SÜREÇLERİ */}
         <div style={{ marginBottom: '0.65rem', marginTop: '0.4rem' }}>
-          <span className="section-label" style={{ margin: 0, fontSize: '0.78rem', fontWeight: 700 }}>
-            ZİYARET SONUÇ ÖZETİ
-          </span>
-        </div>
-        <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(5, 1fr)', marginBottom: 0 }}>
-          <div className="stat-card" style={{ borderLeft: '3px solid #00d2ff' }}>
-            {renderCardHeader('TEKLİF VERİLDİ', 'TEKLIF_VERILDI')}
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
-              <span className="stat-value" style={{ color: '#00d2ff' }}>{teklifVerildiCount}</span>
-              {teklifVerildiCount > 0 && (
-                <span className="stat-subtext">
-                  ({teklifVerildiFacilityCount} Tesis)
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="stat-card" style={{ borderLeft: '3px solid #b6ff00' }}>
-            {renderCardHeader('TEKLİF VERİLMEDİ / VERİLECEK', 'TEKLIF_VERILMEDI')}
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
-              <span className="stat-value" style={{ color: '#b6ff00' }}>{teklifVerilmediCount}</span>
-              {teklifVerilmediCount > 0 && (
-                <span className="stat-subtext">
-                  ({teklifVerilmediFacilityCount} Tesis)
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="stat-card" style={{ borderLeft: '3px solid #38bdf8' }}>
-            {renderCardHeader('GÖRÜŞME DEVAM EDİYOR', 'GORUSME_DEVAM')}
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
-              <span className="stat-value" style={{ color: '#38bdf8' }}>{gorusmeDevamCount}</span>
-              {gorusmeDevamCount > 0 && (
-                <span className="stat-subtext">
-                  ({gorusmeDevamFacilityCount} Tesis)
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="stat-card" style={{ borderLeft: '3px solid var(--accent-lime)' }}>
-            {renderCardHeader('SÖZLEŞME İMZALANDI', 'SOZLESME_IMZALANDI')}
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
-              <span className="stat-value" style={{ color: 'var(--accent-lime)' }}>{sozlesmeImzalandiCount}</span>
-              {sozlesmeImzalandiCount > 0 && (
-                <span className="stat-subtext">
-                  ({sozlesmeImzalandiFacilityCount} Tesis)
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="stat-card" style={{ borderLeft: '3px solid #f87171' }}>
-            {renderCardHeader('OLUMSUZ', 'OLUMSUZ')}
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
-              <span className="stat-value" style={{ color: '#f87171' }}>{olumsuzCount}</span>
-              {olumsuzCount > 0 && (
-                <span className="stat-subtext">
-                  ({olumsuzFacilityCount} Tesis)
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* YENİ: TEKLİF & SÖZLEŞME SÜREÇ BORU HATTI (PIPELINE) */}
-        <div style={{ marginBottom: '0.65rem', marginTop: '1.25rem' }}>
           <span className="section-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', margin: 0, fontSize: '0.78rem', fontWeight: 700 }}>
-            <FileText size={15} color="#00d2ff" /> TEKLİF & SÖZLEŞME SÜREÇ BORU HATTI (PIPELINE)
+            <FileText size={15} color="#00d2ff" /> TEKLİF & SÖZLEŞME SÜREÇLERİ
           </span>
         </div>
 
-        {/* 1. TEKLİF SÜRECİ BORU HATTI */}
+        {/* 1. TEKLİF SÜRECİ */}
         <div className="dashboard-card" style={{ marginBottom: '0.75rem', padding: '0.85rem 1rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--primary-color)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              📋 TEKLİF SÜRECİ BORU HATTI
-            </span>
-            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-              Teklif aşamasındaki görüşmeler ve tesisler
+              📋 TEKLİF SÜRECİ
             </span>
           </div>
 
@@ -1425,14 +1354,11 @@ const DashboardPage = () => {
           </div>
         </div>
 
-        {/* 2. SÖZLEŞME SÜRECİ BORU HATTI */}
+        {/* 2. SÖZLEŞME SÜRECİ */}
         <div className="dashboard-card" style={{ marginBottom: 0, padding: '0.85rem 1rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--accent-lime)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              📑 SÖZLEŞME SÜRECİ BORU HATTI
-            </span>
-            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-              Sözleşme taslağı iletilen ve müzakere edilen tesisler
+              📑 SÖZLEŞME SÜRECİ
             </span>
           </div>
 
@@ -1620,12 +1546,19 @@ const DashboardPage = () => {
                         </td>
                         <td style={{ padding: '0.65rem 0.5rem' }}>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-                            {latest?.ziyaretSonucu ? (
+                            {latest?.surecDurumu || latest?.ziyaretSonucu ? (
                               <span
-                                className={`badge ${latest.ziyaretSonucu === 'TEKLİF VERİLDİ' ? 'badge-success' : latest.ziyaretSonucu === 'OLUMSUZ' ? 'badge-danger' : 'badge-warning'}`}
-                                style={{ fontSize: '0.68rem', whiteSpace: 'normal', textAlign: 'center' }}
+                                className="badge"
+                                style={{
+                                  fontSize: '0.68rem',
+                                  whiteSpace: 'normal',
+                                  textAlign: 'center',
+                                  backgroundColor: (latest.surecDurumu || latest.ziyaretSonucu).includes('REVİZE') ? 'rgba(245, 158, 11, 0.2)' : (latest.surecDurumu || latest.ziyaretSonucu).includes('KABUL') || (latest.surecDurumu || latest.ziyaretSonucu).includes('İMZALANDI') ? 'rgba(16, 185, 129, 0.2)' : (latest.surecDurumu || latest.ziyaretSonucu).includes('RED') || (latest.surecDurumu || latest.ziyaretSonucu).includes('OLUMSUZ') ? 'rgba(239, 68, 68, 0.2)' : 'rgba(0, 210, 255, 0.2)',
+                                  color: (latest.surecDurumu || latest.ziyaretSonucu).includes('REVİZE') ? '#f59e0b' : (latest.surecDurumu || latest.ziyaretSonucu).includes('KABUL') || (latest.surecDurumu || latest.ziyaretSonucu).includes('İMZALANDI') ? '#10b981' : (latest.surecDurumu || latest.ziyaretSonucu).includes('RED') || (latest.surecDurumu || latest.ziyaretSonucu).includes('OLUMSUZ') ? '#ef4444' : '#00d2ff',
+                                  border: '1px solid currentColor'
+                                }}
                               >
-                                {latest.ziyaretSonucu}
+                                {latest.surecDurumu || latest.ziyaretSonucu}
                               </span>
                             ) : (
                               <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>-</span>

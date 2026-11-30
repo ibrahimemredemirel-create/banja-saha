@@ -276,6 +276,7 @@ const VisitFormPage = () => {
 
     const payload = {
       ...formData,
+      ziyaretSonucu: formData.surecDurumu || (formData.surec === 'TEKLİF' ? 'TEKLİF' : formData.surec === 'SÖZLEŞME' ? 'SÖZLEŞME' : ''),
       ziyaretTarihi: formData.ziyaretTarihi || 'Belirtilmedi'
     };
 
@@ -669,23 +670,7 @@ const VisitFormPage = () => {
             />
           </div>
 
-          {/* 9. ZİYARET SONUCU */}
-          <div className="form-group">
-            <label>ZİYARET SONUCU</label>
-            <select
-              className="form-control"
-              name="ziyaretSonucu"
-              value={formData.ziyaretSonucu}
-              onChange={handleChange}
-            >
-              <option value="">Seçiniz...</option>
-              {ZIYARET_SONUCLARI.map(s => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* 10. TEKLİF / SÖZLEŞME AŞAMASI */}
+          {/* 9. TEKLİF / SÖZLEŞME AŞAMASI */}
           <div className="form-group">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
               <label style={{ margin: 0 }}>TEKLİF / SÖZLEŞME AŞAMASI</label>
@@ -912,20 +897,17 @@ const VisitFormPage = () => {
                       {v.gorusmeSekli && (
                         <span className="badge badge-success" style={{ fontSize: '0.72rem' }}>{v.gorusmeSekli}</span>
                       )}
-                      {v.ziyaretSonucu && (
-                        <span className="badge badge-warning" style={{ fontSize: '0.72rem' }}>{v.ziyaretSonucu}</span>
-                      )}
-                      {v.surecDurumu && (
+                      {(v.surecDurumu || v.ziyaretSonucu) && (
                         <span
                           className="badge"
                           style={{
                             fontSize: '0.72rem',
-                            backgroundColor: v.surecDurumu.includes('REVİZE') ? 'rgba(245, 158, 11, 0.2)' : v.surecDurumu.includes('KABUL') || v.surecDurumu.includes('İMZALANDI') ? 'rgba(16, 185, 129, 0.2)' : v.surecDurumu.includes('RED') || v.surecDurumu.includes('OLUMSUZ') ? 'rgba(239, 68, 68, 0.2)' : 'rgba(0, 210, 255, 0.2)',
-                            color: v.surecDurumu.includes('REVİZE') ? '#f59e0b' : v.surecDurumu.includes('KABUL') || v.surecDurumu.includes('İMZALANDI') ? '#10b981' : v.surecDurumu.includes('RED') || v.surecDurumu.includes('OLUMSUZ') ? '#ef4444' : '#00d2ff',
+                            backgroundColor: (v.surecDurumu || v.ziyaretSonucu).includes('REVİZE') ? 'rgba(245, 158, 11, 0.2)' : (v.surecDurumu || v.ziyaretSonucu).includes('KABUL') || (v.surecDurumu || v.ziyaretSonucu).includes('İMZALANDI') ? 'rgba(16, 185, 129, 0.2)' : (v.surecDurumu || v.ziyaretSonucu).includes('RED') || (v.surecDurumu || v.ziyaretSonucu).includes('OLUMSUZ') ? 'rgba(239, 68, 68, 0.2)' : 'rgba(0, 210, 255, 0.2)',
+                            color: (v.surecDurumu || v.ziyaretSonucu).includes('REVİZE') ? '#f59e0b' : (v.surecDurumu || v.ziyaretSonucu).includes('KABUL') || (v.surecDurumu || v.ziyaretSonucu).includes('İMZALANDI') ? '#10b981' : (v.surecDurumu || v.ziyaretSonucu).includes('RED') || (v.surecDurumu || v.ziyaretSonucu).includes('OLUMSUZ') ? '#ef4444' : '#00d2ff',
                             border: '1px solid currentColor'
                           }}
                         >
-                          {v.surecDurumu}
+                          {v.surecDurumu || v.ziyaretSonucu}
                         </span>
                       )}
                     </div>
