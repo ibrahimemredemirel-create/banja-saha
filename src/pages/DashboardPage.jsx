@@ -358,6 +358,23 @@ const DashboardPage = () => {
     return map;
   }, [filteredVisits]);
 
+  const surecVisitsMap = React.useMemo(() => {
+    const genel = [];
+    const teklif = [];
+    const sozlesme = [];
+    filteredVisits.forEach(v => {
+      const eff = getEffectiveSurec(v);
+      if (eff.surec === 'TEKLİF') {
+        teklif.push(v);
+      } else if (eff.surec === 'SÖZLEŞME') {
+        sozlesme.push(v);
+      } else {
+        genel.push(v);
+      }
+    });
+    return { genel, teklif, sozlesme };
+  }, [filteredVisits]);
+
   const getPipelineFacilityCount = (list = []) => {
     return new Set(list.map(v => v.facilityId || v.tesisAdi)).size;
   };
@@ -560,6 +577,21 @@ const DashboardPage = () => {
       title: 'Aktif Sözleşmeler',
       type: 'contract',
       items: activeContracts
+    },
+    ASAMA_GENEL_GORUSME: {
+      title: 'Genel Görüşme Yapılan Tesisler',
+      type: 'visit',
+      items: sortVisitsLatestFirst(surecVisitsMap.genel)
+    },
+    ASAMA_TEKLIF: {
+      title: 'Teklif Aşamasındaki Tesisler',
+      type: 'visit',
+      items: sortVisitsLatestFirst(surecVisitsMap.teklif)
+    },
+    ASAMA_SOZLESME: {
+      title: 'Sözleşme Aşamasındaki Tesisler',
+      type: 'visit',
+      items: sortVisitsLatestFirst(surecVisitsMap.sozlesme)
     },
     PIPE_TEKLIF_VERILDI: {
       title: 'Teklif Süreci: Teklif Verildi',
@@ -1270,6 +1302,45 @@ const DashboardPage = () => {
           <span className="section-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', margin: 0, fontSize: '0.78rem', fontWeight: 700 }}>
             <FileText size={15} color="#00d2ff" /> TEKLİF & SÖZLEŞME SÜREÇLERİ
           </span>
+        </div>
+
+        {/* ANA AŞAMALAR: GENEL GÖRÜŞME, TEKLİF, SÖZLEŞME (3 KART) */}
+        <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '0.75rem' }}>
+          <div className="stat-card" style={{ borderLeft: '3px solid #38bdf8' }}>
+            {renderCardHeader('GENEL GÖRÜŞME YAPILAN TESİS SAYISI', 'ASAMA_GENEL_GORUSME')}
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
+              <span className="stat-value" style={{ color: '#38bdf8' }}>
+                {getPipelineFacilityCount(surecVisitsMap.genel)}
+              </span>
+              {getPipelineFacilityCount(surecVisitsMap.genel) > 0 && (
+                <span className="stat-subtext">Tesis</span>
+              )}
+            </div>
+          </div>
+
+          <div className="stat-card" style={{ borderLeft: '3px solid #00d2ff' }}>
+            {renderCardHeader('TEKLİF AŞAMASINDAKİ TESİS SAYISI', 'ASAMA_TEKLIF')}
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
+              <span className="stat-value" style={{ color: '#00d2ff' }}>
+                {getPipelineFacilityCount(surecVisitsMap.teklif)}
+              </span>
+              {getPipelineFacilityCount(surecVisitsMap.teklif) > 0 && (
+                <span className="stat-subtext">Tesis</span>
+              )}
+            </div>
+          </div>
+
+          <div className="stat-card" style={{ borderLeft: '3px solid var(--accent-lime)' }}>
+            {renderCardHeader('SÖZLEŞME AŞAMASINDAKİ TESİS SAYISI', 'ASAMA_SOZLESME')}
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
+              <span className="stat-value" style={{ color: 'var(--accent-lime)' }}>
+                {getPipelineFacilityCount(surecVisitsMap.sozlesme)}
+              </span>
+              {getPipelineFacilityCount(surecVisitsMap.sozlesme) > 0 && (
+                <span className="stat-subtext">Tesis</span>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* 1. TEKLİF SÜRECİ */}
