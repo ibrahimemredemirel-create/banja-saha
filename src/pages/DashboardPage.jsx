@@ -341,6 +341,59 @@ const DashboardPage = () => {
     return map;
   }, [filteredVisits]);
 
+  // Sözleşme imzalayan tesislerin tanımlayıcıları (facilityId ve tesisAdi)
+  const signedFacilityIdentifiers = React.useMemo(() => {
+    const ids = new Set();
+    const names = new Set();
+
+    const addIdent = (fid, fname) => {
+      if (fid) ids.add(String(fid).trim());
+      if (fname) names.add(String(fname).trim().toLocaleLowerCase('tr-TR'));
+    };
+
+    // 1. Ziyaretlerinde SÖZLEŞME İMZALANDI olanlar
+    filteredVisits.forEach(v => {
+      const eff = getEffectiveSurec(v);
+      if (eff.surecDurumu === 'SÖZLEŞME İMZALANDI' || v.ziyaretSonucu === 'SÖZLEŞME İMZALANDI') {
+        addIdent(v.facilityId, v.tesisAdi);
+      }
+    });
+
+    // 2. Sözleşmeler tablosundaki tesisler (Feshedilmemiş sözleşmeler)
+    facFilteredContracts.forEach(c => {
+      if (c.durum !== 'FESHEDİLDİ') {
+        addIdent(c.facilityId, c.tesisAdi);
+      }
+    });
+
+    // 3. Eşleşen tesis listesinden hem id hem isim normalize et
+    facilities.forEach(f => {
+      const fName = (f.tesis || '').trim().toLocaleLowerCase('tr-TR');
+      const fId = String(f.id).trim();
+      if (ids.has(fId) || names.has(fName)) {
+        ids.add(fId);
+        if (fName) names.add(fName);
+      }
+    });
+
+    return { ids, names };
+  }, [filteredVisits, facFilteredContracts, facilities]);
+
+  const isFacilitySigned = React.useCallback((item) => {
+    if (!item) return false;
+    const fId = item.facilityId ? String(item.facilityId).trim() : null;
+    const fName = (item.tesisAdi || item.tesis || '').trim().toLocaleLowerCase('tr-TR');
+    if (fId && signedFacilityIdentifiers.ids.has(fId)) return true;
+    if (fName && signedFacilityIdentifiers.names.has(fName)) return true;
+    return false;
+  }, [signedFacilityIdentifiers]);
+
+  const SOZLESME_SURECI_AKTIF_DURUMLARI = [
+    'SÖZLEŞME GÖNDERİLDİ',
+    'SÖZLEŞME İNCELENİYOR',
+    'SÖZLEŞME REVİZE İSTENDİ'
+  ];
+
   const sozlesmeSurecleriMap = React.useMemo(() => {
     const map = {
       'SÖZLEŞME GÖNDERİLDİ': [],
@@ -352,11 +405,15 @@ const DashboardPage = () => {
     filteredVisits.forEach(v => {
       const eff = getEffectiveSurec(v);
       if (eff.surec === 'SÖZLEŞME' && map[eff.surecDurumu]) {
+        // Tesis zaten sözleşme imzaladıysa, devam eden ara süreç adımlarında tekrar sayılmasın
+        if (eff.surecDurumu !== 'SÖZLEŞME İMZALANDI' && isFacilitySigned(v)) {
+          return;
+        }
         map[eff.surecDurumu].push(v);
       }
     });
     return map;
-  }, [filteredVisits]);
+  }, [filteredVisits, isFacilitySigned]);
 
   const surecVisitsMap = React.useMemo(() => {
     const genel = [];
@@ -367,13 +424,18 @@ const DashboardPage = () => {
       if (eff.surec === 'TEKLİF') {
         teklif.push(v);
       } else if (eff.surec === 'SÖZLEŞME') {
-        sozlesme.push(v);
+        // Sözleşme aşamasındaki tesislerde "SÖZLEŞME İMZALANDI" seçeneği olanlar gösterilmez,
+        // sadece sözleşme imzalananlarda gösterilir.
+        // Sözleşme sürecinde sadece SÖZLEŞME GÖNDERİLDİ, SÖZLEŞME İNCELENİYOR, SÖZLEŞME REVİZE İSTENDİ listelenir.
+        if (SOZLESME_SURECI_AKTIF_DURUMLARI.includes(eff.surecDurumu) && !isFacilitySigned(v)) {
+          sozlesme.push(v);
+        }
       } else {
         genel.push(v);
       }
     });
     return { genel, teklif, sozlesme };
-  }, [filteredVisits]);
+  }, [filteredVisits, isFacilitySigned]);
 
   const getPipelineFacilityCount = (list = []) => {
     return new Set(list.map(v => v.facilityId || v.tesisAdi)).size;
@@ -589,7 +651,7 @@ const DashboardPage = () => {
       items: sortVisitsLatestFirst(surecVisitsMap.teklif)
     },
     ASAMA_SOZLESME: {
-      title: 'Sözleşme Aşamasındaki Tesisler',
+      title: 'Sözleşme Sürecindeki Tesisler (Gönderildi / İnceleniyor / Revize İstendi)',
       type: 'visit',
       items: sortVisitsLatestFirst(surecVisitsMap.sozlesme)
     },
