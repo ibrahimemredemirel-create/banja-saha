@@ -358,6 +358,10 @@ const DashboardPage = () => {
     return map;
   }, [filteredVisits]);
 
+  const getPipelineFacilityCount = (list = []) => {
+    return new Set(list.map(v => v.facilityId || v.tesisAdi)).size;
+  };
+
   // Ziyaret listesini tesislere göre grupla
   const groupVisitsByFacility = (visitItems = []) => {
     const map = new Map();
@@ -1282,12 +1286,10 @@ const DashboardPage = () => {
               {renderCardHeader('TEKLİF VERİLDİ', 'PIPE_TEKLIF_VERILDI')}
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
                 <span className="stat-value" style={{ color: '#00d2ff' }}>
-                  {teklifSurecleriMap['TEKLİF VERİLDİ']?.length || 0}
+                  {getPipelineFacilityCount(teklifSurecleriMap['TEKLİF VERİLDİ'])}
                 </span>
-                {(teklifSurecleriMap['TEKLİF VERİLDİ']?.length || 0) > 0 && (
-                  <span className="stat-subtext">
-                    ({new Set(teklifSurecleriMap['TEKLİF VERİLDİ'].map(v => v.facilityId)).size} Tesis)
-                  </span>
+                {getPipelineFacilityCount(teklifSurecleriMap['TEKLİF VERİLDİ']) > 0 && (
+                  <span className="stat-subtext">Tesis</span>
                 )}
               </div>
             </div>
@@ -1297,12 +1299,10 @@ const DashboardPage = () => {
               {renderCardHeader('TEKLİF İNCELENİYOR', 'PIPE_TEKLIF_INCELENIYOR')}
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
                 <span className="stat-value" style={{ color: '#38bdf8' }}>
-                  {teklifSurecleriMap['TEKLİF İNCELENİYOR']?.length || 0}
+                  {getPipelineFacilityCount(teklifSurecleriMap['TEKLİF İNCELENİYOR'])}
                 </span>
-                {(teklifSurecleriMap['TEKLİF İNCELENİYOR']?.length || 0) > 0 && (
-                  <span className="stat-subtext">
-                    ({new Set(teklifSurecleriMap['TEKLİF İNCELENİYOR'].map(v => v.facilityId)).size} Tesis)
-                  </span>
+                {getPipelineFacilityCount(teklifSurecleriMap['TEKLİF İNCELENİYOR']) > 0 && (
+                  <span className="stat-subtext">Tesis</span>
                 )}
               </div>
             </div>
@@ -1312,12 +1312,10 @@ const DashboardPage = () => {
               {renderCardHeader('TEKLİF REVİZE İSTENDİ', 'PIPE_TEKLIF_REVIZE')}
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
                 <span className="stat-value" style={{ color: '#f59e0b' }}>
-                  {teklifSurecleriMap['TEKLİF REVİZE İSTENDİ']?.length || 0}
+                  {getPipelineFacilityCount(teklifSurecleriMap['TEKLİF REVİZE İSTENDİ'])}
                 </span>
-                {(teklifSurecleriMap['TEKLİF REVİZE İSTENDİ']?.length || 0) > 0 && (
-                  <span className="stat-subtext">
-                    ({new Set(teklifSurecleriMap['TEKLİF REVİZE İSTENDİ'].map(v => v.facilityId)).size} Tesis)
-                  </span>
+                {getPipelineFacilityCount(teklifSurecleriMap['TEKLİF REVİZE İSTENDİ']) > 0 && (
+                  <span className="stat-subtext">Tesis</span>
                 )}
               </div>
             </div>
@@ -1327,12 +1325,10 @@ const DashboardPage = () => {
               {renderCardHeader('TEKLİF KABUL EDİLDİ', 'PIPE_TEKLIF_KABUL')}
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
                 <span className="stat-value" style={{ color: '#10b981' }}>
-                  {teklifSurecleriMap['TEKLİF KABUL EDİLDİ']?.length || 0}
+                  {getPipelineFacilityCount(teklifSurecleriMap['TEKLİF KABUL EDİLDİ'])}
                 </span>
-                {(teklifSurecleriMap['TEKLİF KABUL EDİLDİ']?.length || 0) > 0 && (
-                  <span className="stat-subtext">
-                    ({new Set(teklifSurecleriMap['TEKLİF KABUL EDİLDİ'].map(v => v.facilityId)).size} Tesis)
-                  </span>
+                {getPipelineFacilityCount(teklifSurecleriMap['TEKLİF KABUL EDİLDİ']) > 0 && (
+                  <span className="stat-subtext">Tesis</span>
                 )}
               </div>
             </div>
@@ -1342,12 +1338,10 @@ const DashboardPage = () => {
               {renderCardHeader('TEKLİF KABUL EDİLMEDİ', 'PIPE_TEKLIF_RED')}
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
                 <span className="stat-value" style={{ color: '#ef4444' }}>
-                  {teklifSurecleriMap['TEKLİF KABUL EDİLMEDİ']?.length || 0}
+                  {getPipelineFacilityCount(teklifSurecleriMap['TEKLİF KABUL EDİLMEDİ'])}
                 </span>
-                {(teklifSurecleriMap['TEKLİF KABUL EDİLMEDİ']?.length || 0) > 0 && (
-                  <span className="stat-subtext">
-                    ({new Set(teklifSurecleriMap['TEKLİF KABUL EDİLMEDİ'].map(v => v.facilityId)).size} Tesis)
-                  </span>
+                {getPipelineFacilityCount(teklifSurecleriMap['TEKLİF KABUL EDİLMEDİ']) > 0 && (
+                  <span className="stat-subtext">Tesis</span>
                 )}
               </div>
             </div>
@@ -1368,12 +1362,10 @@ const DashboardPage = () => {
               {renderCardHeader('SÖZLEŞME GÖNDERİLDİ', 'PIPE_SOZLESME_GONDERILDI')}
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
                 <span className="stat-value" style={{ color: '#38bdf8' }}>
-                  {sozlesmeSurecleriMap['SÖZLEŞME GÖNDERİLDİ']?.length || 0}
+                  {getPipelineFacilityCount(sozlesmeSurecleriMap['SÖZLEŞME GÖNDERİLDİ'])}
                 </span>
-                {(sozlesmeSurecleriMap['SÖZLEŞME GÖNDERİLDİ']?.length || 0) > 0 && (
-                  <span className="stat-subtext">
-                    ({new Set(sozlesmeSurecleriMap['SÖZLEŞME GÖNDERİLDİ'].map(v => v.facilityId)).size} Tesis)
-                  </span>
+                {getPipelineFacilityCount(sozlesmeSurecleriMap['SÖZLEŞME GÖNDERİLDİ']) > 0 && (
+                  <span className="stat-subtext">Tesis</span>
                 )}
               </div>
             </div>
@@ -1383,12 +1375,10 @@ const DashboardPage = () => {
               {renderCardHeader('SÖZLEŞME İNCELENİYOR', 'PIPE_SOZLESME_INCELENIYOR')}
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
                 <span className="stat-value" style={{ color: '#00d2ff' }}>
-                  {sozlesmeSurecleriMap['SÖZLEŞME İNCELENİYOR']?.length || 0}
+                  {getPipelineFacilityCount(sozlesmeSurecleriMap['SÖZLEŞME İNCELENİYOR'])}
                 </span>
-                {(sozlesmeSurecleriMap['SÖZLEŞME İNCELENİYOR']?.length || 0) > 0 && (
-                  <span className="stat-subtext">
-                    ({new Set(sozlesmeSurecleriMap['SÖZLEŞME İNCELENİYOR'].map(v => v.facilityId)).size} Tesis)
-                  </span>
+                {getPipelineFacilityCount(sozlesmeSurecleriMap['SÖZLEŞME İNCELENİYOR']) > 0 && (
+                  <span className="stat-subtext">Tesis</span>
                 )}
               </div>
             </div>
@@ -1398,12 +1388,10 @@ const DashboardPage = () => {
               {renderCardHeader('SÖZLEŞME REVİZE İSTENDİ', 'PIPE_SOZLESME_REVIZE')}
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
                 <span className="stat-value" style={{ color: '#f59e0b' }}>
-                  {sozlesmeSurecleriMap['SÖZLEŞME REVİZE İSTENDİ']?.length || 0}
+                  {getPipelineFacilityCount(sozlesmeSurecleriMap['SÖZLEŞME REVİZE İSTENDİ'])}
                 </span>
-                {(sozlesmeSurecleriMap['SÖZLEŞME REVİZE İSTENDİ']?.length || 0) > 0 && (
-                  <span className="stat-subtext">
-                    ({new Set(sozlesmeSurecleriMap['SÖZLEŞME REVİZE İSTENDİ'].map(v => v.facilityId)).size} Tesis)
-                  </span>
+                {getPipelineFacilityCount(sozlesmeSurecleriMap['SÖZLEŞME REVİZE İSTENDİ']) > 0 && (
+                  <span className="stat-subtext">Tesis</span>
                 )}
               </div>
             </div>
@@ -1413,12 +1401,10 @@ const DashboardPage = () => {
               {renderCardHeader('SÖZLEŞME İMZALANDI', 'PIPE_SOZLESME_IMZALANDI')}
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
                 <span className="stat-value" style={{ color: 'var(--accent-lime)' }}>
-                  {sozlesmeSurecleriMap['SÖZLEŞME İMZALANDI']?.length || 0}
+                  {getPipelineFacilityCount(sozlesmeSurecleriMap['SÖZLEŞME İMZALANDI'])}
                 </span>
-                {(sozlesmeSurecleriMap['SÖZLEŞME İMZALANDI']?.length || 0) > 0 && (
-                  <span className="stat-subtext">
-                    ({new Set(sozlesmeSurecleriMap['SÖZLEŞME İMZALANDI'].map(v => v.facilityId)).size} Tesis)
-                  </span>
+                {getPipelineFacilityCount(sozlesmeSurecleriMap['SÖZLEŞME İMZALANDI']) > 0 && (
+                  <span className="stat-subtext">Tesis</span>
                 )}
               </div>
             </div>
@@ -1428,12 +1414,10 @@ const DashboardPage = () => {
               {renderCardHeader('SÖZLEŞME KABUL EDİLMEDİ', 'PIPE_SOZLESME_RED')}
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
                 <span className="stat-value" style={{ color: '#ef4444' }}>
-                  {sozlesmeSurecleriMap['SÖZLEŞME KABUL EDİLMEDİ']?.length || 0}
+                  {getPipelineFacilityCount(sozlesmeSurecleriMap['SÖZLEŞME KABUL EDİLMEDİ'])}
                 </span>
-                {(sozlesmeSurecleriMap['SÖZLEŞME KABUL EDİLMEDİ']?.length || 0) > 0 && (
-                  <span className="stat-subtext">
-                    ({new Set(sozlesmeSurecleriMap['SÖZLEŞME KABUL EDİLMEDİ'].map(v => v.facilityId)).size} Tesis)
-                  </span>
+                {getPipelineFacilityCount(sozlesmeSurecleriMap['SÖZLEŞME KABUL EDİLMEDİ']) > 0 && (
+                  <span className="stat-subtext">Tesis</span>
                 )}
               </div>
             </div>
