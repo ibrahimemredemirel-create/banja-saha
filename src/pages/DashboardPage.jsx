@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useData } from '../context/DataContext';
-import { List, X, ExternalLink, Calendar, Check, ChevronDown, RotateCcw, MapPin, Tag, Flame, FileCheck, ArrowRight } from 'lucide-react';
-import { getEffectiveToplamKort, sortVisitsLatestFirst, formatDateDisplay, normalizeDateToISO, normalizeKategori } from '../utils/excelExport';
+import { List, X, ExternalLink, Calendar, Check, ChevronDown, RotateCcw, MapPin, Tag, Flame, FileCheck, ArrowRight, FileText } from 'lucide-react';
+import { getEffectiveToplamKort, sortVisitsLatestFirst, formatDateDisplay, normalizeDateToISO, normalizeKategori, getEffectiveSurec } from '../utils/excelExport';
 import { useNavigate } from 'react-router-dom';
 
 const MONTH_NAMES_TR = {
@@ -323,6 +323,41 @@ const DashboardPage = () => {
   const sozlesmeImzalandiFacilityCount = new Set(sozlesmeImzalandiVisits.map(v => v.facilityId)).size;
   const olumsuzFacilityCount = new Set(olumsuzVisits.map(v => v.facilityId)).size;
 
+  // --- TEKLİF & SÖZLEŞME SÜREÇLERİ (PIPELINE) HESAPLAMALARI ---
+  const teklifSurecleriMap = React.useMemo(() => {
+    const map = {
+      'TEKLİF VERİLDİ': [],
+      'TEKLİF İNCELENİYOR': [],
+      'TEKLİF REVİZE İSTENDİ': [],
+      'TEKLİF KABUL EDİLDİ': [],
+      'TEKLİF KABUL EDİLMEDİ': []
+    };
+    filteredVisits.forEach(v => {
+      const eff = getEffectiveSurec(v);
+      if (eff.surec === 'TEKLİF' && map[eff.surecDurumu]) {
+        map[eff.surecDurumu].push(v);
+      }
+    });
+    return map;
+  }, [filteredVisits]);
+
+  const sozlesmeSurecleriMap = React.useMemo(() => {
+    const map = {
+      'SÖZLEŞME GÖNDERİLDİ': [],
+      'SÖZLEŞME İNCELENİYOR': [],
+      'SÖZLEŞME REVİZE İSTENDİ': [],
+      'SÖZLEŞME İMZALANDI': [],
+      'SÖZLEŞME KABUL EDİLMEDİ': []
+    };
+    filteredVisits.forEach(v => {
+      const eff = getEffectiveSurec(v);
+      if (eff.surec === 'SÖZLEŞME' && map[eff.surecDurumu]) {
+        map[eff.surecDurumu].push(v);
+      }
+    });
+    return map;
+  }, [filteredVisits]);
+
   // Ziyaret listesini tesislere göre grupla
   const groupVisitsByFacility = (visitItems = []) => {
     const map = new Map();
@@ -521,6 +556,56 @@ const DashboardPage = () => {
       title: 'Aktif Sözleşmeler',
       type: 'contract',
       items: activeContracts
+    },
+    PIPE_TEKLIF_VERILDI: {
+      title: 'Teklif Süreci: Teklif Verildi',
+      type: 'visit',
+      items: sortVisitsLatestFirst(teklifSurecleriMap['TEKLİF VERİLDİ'] || [])
+    },
+    PIPE_TEKLIF_INCELENIYOR: {
+      title: 'Teklif Süreci: Teklif İnceleniyor',
+      type: 'visit',
+      items: sortVisitsLatestFirst(teklifSurecleriMap['TEKLİF İNCELENİYOR'] || [])
+    },
+    PIPE_TEKLIF_REVIZE: {
+      title: 'Teklif Süreci: Teklif Revize İstendi',
+      type: 'visit',
+      items: sortVisitsLatestFirst(teklifSurecleriMap['TEKLİF REVİZE İSTENDİ'] || [])
+    },
+    PIPE_TEKLIF_KABUL: {
+      title: 'Teklif Süreci: Teklif Kabul Edildi',
+      type: 'visit',
+      items: sortVisitsLatestFirst(teklifSurecleriMap['TEKLİF KABUL EDİLDİ'] || [])
+    },
+    PIPE_TEKLIF_RED: {
+      title: 'Teklif Süreci: Teklif Kabul Edilmedi',
+      type: 'visit',
+      items: sortVisitsLatestFirst(teklifSurecleriMap['TEKLİF KABUL EDİLMEDİ'] || [])
+    },
+    PIPE_SOZLESME_GONDERILDI: {
+      title: 'Sözleşme Süreci: Sözleşme Gönderildi',
+      type: 'visit',
+      items: sortVisitsLatestFirst(sozlesmeSurecleriMap['SÖZLEŞME GÖNDERİLDİ'] || [])
+    },
+    PIPE_SOZLESME_INCELENIYOR: {
+      title: 'Sözleşme Süreci: Sözleşme İnceleniyor',
+      type: 'visit',
+      items: sortVisitsLatestFirst(sozlesmeSurecleriMap['SÖZLEŞME İNCELENİYOR'] || [])
+    },
+    PIPE_SOZLESME_REVIZE: {
+      title: 'Sözleşme Süreci: Sözleşme Revize İstendi',
+      type: 'visit',
+      items: sortVisitsLatestFirst(sozlesmeSurecleriMap['SÖZLEŞME REVİZE İSTENDİ'] || [])
+    },
+    PIPE_SOZLESME_IMZALANDI: {
+      title: 'Sözleşme Süreci: Sözleşme İmzalandı',
+      type: 'visit',
+      items: sortVisitsLatestFirst(sozlesmeSurecleriMap['SÖZLEŞME İMZALANDI'] || [])
+    },
+    PIPE_SOZLESME_RED: {
+      title: 'Sözleşme Süreci: Sözleşme Kabul Edilmedi',
+      type: 'visit',
+      items: sortVisitsLatestFirst(sozlesmeSurecleriMap['SÖZLEŞME KABUL EDİLMEDİ'] || [])
     },
     ...Object.fromEntries(
       GORUSME_TURU_CARDS.map(card => [
@@ -1244,6 +1329,191 @@ const DashboardPage = () => {
           </div>
         </div>
 
+        {/* YENİ: TEKLİF & SÖZLEŞME SÜREÇ BORU HATTI (PIPELINE) */}
+        <div style={{ marginBottom: '0.65rem', marginTop: '1.25rem' }}>
+          <span className="section-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', margin: 0, fontSize: '0.78rem', fontWeight: 700 }}>
+            <FileText size={15} color="#00d2ff" /> TEKLİF & SÖZLEŞME SÜREÇ BORU HATTI (PIPELINE)
+          </span>
+        </div>
+
+        {/* 1. TEKLİF SÜRECİ BORU HATTI */}
+        <div className="dashboard-card" style={{ marginBottom: '0.75rem', padding: '0.85rem 1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--primary-color)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              📋 TEKLİF SÜRECİ BORU HATTI
+            </span>
+            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+              Teklif aşamasındaki görüşmeler ve tesisler
+            </span>
+          </div>
+
+          <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(5, 1fr)', marginBottom: 0 }}>
+            {/* Teklif Verildi */}
+            <div className="stat-card" style={{ borderLeft: '3px solid #00d2ff' }}>
+              {renderCardHeader('TEKLİF VERİLDİ', 'PIPE_TEKLIF_VERILDI')}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
+                <span className="stat-value" style={{ color: '#00d2ff' }}>
+                  {teklifSurecleriMap['TEKLİF VERİLDİ']?.length || 0}
+                </span>
+                {(teklifSurecleriMap['TEKLİF VERİLDİ']?.length || 0) > 0 && (
+                  <span className="stat-subtext">
+                    ({new Set(teklifSurecleriMap['TEKLİF VERİLDİ'].map(v => v.facilityId)).size} Tesis)
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Teklif İnceleniyor */}
+            <div className="stat-card" style={{ borderLeft: '3px solid #38bdf8' }}>
+              {renderCardHeader('TEKLİF İNCELENİYOR', 'PIPE_TEKLIF_INCELENIYOR')}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
+                <span className="stat-value" style={{ color: '#38bdf8' }}>
+                  {teklifSurecleriMap['TEKLİF İNCELENİYOR']?.length || 0}
+                </span>
+                {(teklifSurecleriMap['TEKLİF İNCELENİYOR']?.length || 0) > 0 && (
+                  <span className="stat-subtext">
+                    ({new Set(teklifSurecleriMap['TEKLİF İNCELENİYOR'].map(v => v.facilityId)).size} Tesis)
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Teklif Revize İstendi */}
+            <div className="stat-card" style={{ borderLeft: '3px solid #f59e0b' }}>
+              {renderCardHeader('TEKLİF REVİZE İSTENDİ', 'PIPE_TEKLIF_REVIZE')}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
+                <span className="stat-value" style={{ color: '#f59e0b' }}>
+                  {teklifSurecleriMap['TEKLİF REVİZE İSTENDİ']?.length || 0}
+                </span>
+                {(teklifSurecleriMap['TEKLİF REVİZE İSTENDİ']?.length || 0) > 0 && (
+                  <span className="stat-subtext">
+                    ({new Set(teklifSurecleriMap['TEKLİF REVİZE İSTENDİ'].map(v => v.facilityId)).size} Tesis)
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Teklif Kabul Edildi */}
+            <div className="stat-card" style={{ borderLeft: '3px solid #10b981' }}>
+              {renderCardHeader('TEKLİF KABUL EDİLDİ', 'PIPE_TEKLIF_KABUL')}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
+                <span className="stat-value" style={{ color: '#10b981' }}>
+                  {teklifSurecleriMap['TEKLİF KABUL EDİLDİ']?.length || 0}
+                </span>
+                {(teklifSurecleriMap['TEKLİF KABUL EDİLDİ']?.length || 0) > 0 && (
+                  <span className="stat-subtext">
+                    ({new Set(teklifSurecleriMap['TEKLİF KABUL EDİLDİ'].map(v => v.facilityId)).size} Tesis)
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Teklif Kabul Edilmedi */}
+            <div className="stat-card" style={{ borderLeft: '3px solid #ef4444' }}>
+              {renderCardHeader('TEKLİF KABUL EDİLMEDİ', 'PIPE_TEKLIF_RED')}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
+                <span className="stat-value" style={{ color: '#ef4444' }}>
+                  {teklifSurecleriMap['TEKLİF KABUL EDİLMEDİ']?.length || 0}
+                </span>
+                {(teklifSurecleriMap['TEKLİF KABUL EDİLMEDİ']?.length || 0) > 0 && (
+                  <span className="stat-subtext">
+                    ({new Set(teklifSurecleriMap['TEKLİF KABUL EDİLMEDİ'].map(v => v.facilityId)).size} Tesis)
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 2. SÖZLEŞME SÜRECİ BORU HATTI */}
+        <div className="dashboard-card" style={{ marginBottom: 0, padding: '0.85rem 1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--accent-lime)', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              📑 SÖZLEŞME SÜRECİ BORU HATTI
+            </span>
+            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+              Sözleşme taslağı iletilen ve müzakere edilen tesisler
+            </span>
+          </div>
+
+          <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(5, 1fr)', marginBottom: 0 }}>
+            {/* Sözleşme Gönderildi */}
+            <div className="stat-card" style={{ borderLeft: '3px solid #38bdf8' }}>
+              {renderCardHeader('SÖZLEŞME GÖNDERİLDİ', 'PIPE_SOZLESME_GONDERILDI')}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
+                <span className="stat-value" style={{ color: '#38bdf8' }}>
+                  {sozlesmeSurecleriMap['SÖZLEŞME GÖNDERİLDİ']?.length || 0}
+                </span>
+                {(sozlesmeSurecleriMap['SÖZLEŞME GÖNDERİLDİ']?.length || 0) > 0 && (
+                  <span className="stat-subtext">
+                    ({new Set(sozlesmeSurecleriMap['SÖZLEŞME GÖNDERİLDİ'].map(v => v.facilityId)).size} Tesis)
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Sözleşme İnceleniyor */}
+            <div className="stat-card" style={{ borderLeft: '3px solid #00d2ff' }}>
+              {renderCardHeader('SÖZLEŞME İNCELENİYOR', 'PIPE_SOZLESME_INCELENIYOR')}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
+                <span className="stat-value" style={{ color: '#00d2ff' }}>
+                  {sozlesmeSurecleriMap['SÖZLEŞME İNCELENİYOR']?.length || 0}
+                </span>
+                {(sozlesmeSurecleriMap['SÖZLEŞME İNCELENİYOR']?.length || 0) > 0 && (
+                  <span className="stat-subtext">
+                    ({new Set(sozlesmeSurecleriMap['SÖZLEŞME İNCELENİYOR'].map(v => v.facilityId)).size} Tesis)
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Sözleşme Revize İstendi */}
+            <div className="stat-card" style={{ borderLeft: '3px solid #f59e0b' }}>
+              {renderCardHeader('SÖZLEŞME REVİZE İSTENDİ', 'PIPE_SOZLESME_REVIZE')}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
+                <span className="stat-value" style={{ color: '#f59e0b' }}>
+                  {sozlesmeSurecleriMap['SÖZLEŞME REVİZE İSTENDİ']?.length || 0}
+                </span>
+                {(sozlesmeSurecleriMap['SÖZLEŞME REVİZE İSTENDİ']?.length || 0) > 0 && (
+                  <span className="stat-subtext">
+                    ({new Set(sozlesmeSurecleriMap['SÖZLEŞME REVİZE İSTENDİ'].map(v => v.facilityId)).size} Tesis)
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Sözleşme İmzalandı */}
+            <div className="stat-card" style={{ borderLeft: '3px solid var(--accent-lime)' }}>
+              {renderCardHeader('SÖZLEŞME İMZALANDI', 'PIPE_SOZLESME_IMZALANDI')}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
+                <span className="stat-value" style={{ color: 'var(--accent-lime)' }}>
+                  {sozlesmeSurecleriMap['SÖZLEŞME İMZALANDI']?.length || 0}
+                </span>
+                {(sozlesmeSurecleriMap['SÖZLEŞME İMZALANDI']?.length || 0) > 0 && (
+                  <span className="stat-subtext">
+                    ({new Set(sozlesmeSurecleriMap['SÖZLEŞME İMZALANDI'].map(v => v.facilityId)).size} Tesis)
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Sözleşme Kabul Edilmedi */}
+            <div className="stat-card" style={{ borderLeft: '3px solid #ef4444' }}>
+              {renderCardHeader('SÖZLEŞME KABUL EDİLMEDİ', 'PIPE_SOZLESME_RED')}
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem', marginTop: 'auto' }}>
+                <span className="stat-value" style={{ color: '#ef4444' }}>
+                  {sozlesmeSurecleriMap['SÖZLEŞME KABUL EDİLMEDİ']?.length || 0}
+                </span>
+                {(sozlesmeSurecleriMap['SÖZLEŞME KABUL EDİLMEDİ']?.length || 0) > 0 && (
+                  <span className="stat-subtext">
+                    ({new Set(sozlesmeSurecleriMap['SÖZLEŞME KABUL EDİLMEDİ'].map(v => v.facilityId)).size} Tesis)
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* 10. SIK ETKİLEŞİME GİRİLEN TESİSLER BÖLÜMÜ */}
         <div className="dashboard-card" style={{ marginTop: '1.25rem', marginBottom: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
@@ -1786,10 +2056,27 @@ const DashboardPage = () => {
                               </td>
                               <td style={{ padding: '0.55rem 0.5rem' }}>
                                 {v.ziyaretSonucu ? (
-                                  <span className={`badge ${v.ziyaretSonucu === 'TEKLİF VERİLDİ' ? 'badge-success' : v.ziyaretSonucu === 'OLUMSUZ' ? 'badge-danger' : 'badge-warning'}`} style={{ fontSize: '0.68rem', whiteSpace: 'normal', textAlign: 'center' }}>
+                                  <span className={`badge ${v.ziyaretSonucu === 'TEKLİF VERİLDİ' ? 'badge-success' : v.ziyaretSonucu === 'OLUMSUZ' ? 'badge-danger' : 'badge-warning'}`} style={{ fontSize: '0.68rem', whiteSpace: 'normal', textAlign: 'center', display: 'inline-block' }}>
                                     {v.ziyaretSonucu}
                                   </span>
-                                ) : '-'}
+                                ) : null}
+                                {v.surecDurumu ? (
+                                  <span
+                                    className="badge"
+                                    style={{
+                                      fontSize: '0.67rem',
+                                      marginTop: '0.2rem',
+                                      display: 'inline-block',
+                                      whiteSpace: 'normal',
+                                      textAlign: 'center',
+                                      backgroundColor: v.surecDurumu.includes('REVİZE') ? 'rgba(245, 158, 11, 0.18)' : v.surecDurumu.includes('KABUL') || v.surecDurumu.includes('İMZALANDI') ? 'rgba(16, 185, 129, 0.18)' : v.surecDurumu.includes('KABUL EDİLMEDİ') || v.surecDurumu.includes('OLUMSUZ') ? 'rgba(239, 68, 68, 0.18)' : 'rgba(0, 210, 255, 0.18)',
+                                      color: v.surecDurumu.includes('REVİZE') ? '#f59e0b' : v.surecDurumu.includes('KABUL') || v.surecDurumu.includes('İMZALANDI') ? '#10b981' : v.surecDurumu.includes('KABUL EDİLMEDİ') || v.surecDurumu.includes('OLUMSUZ') ? '#ef4444' : '#00d2ff',
+                                      border: '1px solid currentColor'
+                                    }}
+                                  >
+                                    {v.surecDurumu}
+                                  </span>
+                                ) : (!v.ziyaretSonucu && '-')}
                               </td>
                               <td style={{ padding: '0.55rem 0.75rem', fontSize: '0.8rem', wordBreak: 'break-word' }}>
                                 {v.aciklama || '-'}

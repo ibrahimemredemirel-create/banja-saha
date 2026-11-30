@@ -92,7 +92,10 @@ const FacilityReportPage = () => {
     : [];
 
   const ziyaretSayisi = facilityVisits.length;
-  const sonZiyaretSonucu = facilityVisits.length > 0 ? facilityVisits[0].ziyaretSonucu : 'ZİYARET YOK';
+  const sonZiyaret = facilityVisits.length > 0 ? facilityVisits[0] : null;
+  const sonZiyaretSonucu = sonZiyaret
+    ? (sonZiyaret.surecDurumu || sonZiyaret.ziyaretSonucu || 'BELİRTİLMEDİ')
+    : 'ZİYARET YOK';
 
   const handleEditVisit = (visitObj) => {
     const targetVisit = visitObj || facilityVisits.find(v => v.id === selectedVisitId);
@@ -415,7 +418,22 @@ const FacilityReportPage = () => {
                           <span className={`badge ${getResultBadgeClass(v.ziyaretSonucu)}`}>
                             {v.ziyaretSonucu}
                           </span>
-                        ) : '-'}
+                        ) : null}
+                        {v.surecDurumu ? (
+                          <span
+                            className="badge"
+                            style={{
+                              display: 'block',
+                              marginTop: '0.2rem',
+                              fontSize: '0.7rem',
+                              backgroundColor: v.surecDurumu.includes('REVİZE') ? 'rgba(245, 158, 11, 0.2)' : v.surecDurumu.includes('KABUL') || v.surecDurumu.includes('İMZALANDI') ? 'rgba(16, 185, 129, 0.2)' : v.surecDurumu.includes('RED') || v.surecDurumu.includes('OLUMSUZ') ? 'rgba(239, 68, 68, 0.2)' : 'rgba(0, 210, 255, 0.2)',
+                              color: v.surecDurumu.includes('REVİZE') ? '#f59e0b' : v.surecDurumu.includes('KABUL') || v.surecDurumu.includes('İMZALANDI') ? '#10b981' : v.surecDurumu.includes('RED') || v.surecDurumu.includes('OLUMSUZ') ? '#ef4444' : '#00d2ff',
+                              border: '1px solid currentColor'
+                            }}
+                          >
+                            {v.surecDurumu}
+                          </span>
+                        ) : (!v.ziyaretSonucu && '-')}
                       </td>
                       <td style={{ whiteSpace: 'normal', minWidth: '240px' }}>{v.aciklama || '-'}</td>
                       <td>{v.telefon || '-'}</td>

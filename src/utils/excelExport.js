@@ -38,6 +38,50 @@ export const TESIS_TEMPLATE_COLUMNS = [
   { header: 'AÇIKLAMA NOT', key: 'aciklamaNot' }
 ];
 
+export const SUREC_TURLERI = [
+  'YOK / GENEL GÖRÜŞME',
+  'TEKLİF',
+  'SÖZLEŞME'
+];
+
+export const TEKLIF_DURUMLARI = [
+  'TEKLİF VERİLDİ',
+  'TEKLİF İNCELENİYOR',
+  'TEKLİF REVİZE İSTENDİ',
+  'TEKLİF KABUL EDİLDİ',
+  'TEKLİF KABUL EDİLMEDİ'
+];
+
+export const SOZLESME_DURUMLARI = [
+  'SÖZLEŞME GÖNDERİLDİ',
+  'SÖZLEŞME İNCELENİYOR',
+  'SÖZLEŞME REVİZE İSTENDİ',
+  'SÖZLEŞME İMZALANDI',
+  'SÖZLEŞME KABUL EDİLMEDİ'
+];
+
+export const getEffectiveSurec = (visit) => {
+  if (!visit) return { surec: 'YOK / GENEL GÖRÜŞME', surecDurumu: '' };
+  if (visit.surec && visit.surecDurumu) {
+    return { surec: visit.surec, surecDurumu: visit.surecDurumu };
+  }
+  if (visit.surec) {
+    return { surec: visit.surec, surecDurumu: visit.surecDurumu || '' };
+  }
+  // Eski kayıtlardan türetme (Geriye dönük uyumluluk)
+  const zs = String(visit.ziyaretSonucu || '').toUpperCase();
+  if (zs.includes('TEKLİF VERİLDİ') || zs.includes('TEKLIF VERILDI')) {
+    return { surec: 'TEKLİF', surecDurumu: 'TEKLİF VERİLDİ' };
+  }
+  if (zs.includes('SÖZLEŞME İMZALANDI') || zs.includes('SOZLESME IMZALANDI')) {
+    return { surec: 'SÖZLEŞME', surecDurumu: 'SÖZLEŞME İMZALANDI' };
+  }
+  if (zs.includes('OLUMSUZ')) {
+    return { surec: 'YOK / GENEL GÖRÜŞME', surecDurumu: 'OLUMSUZ' };
+  }
+  return { surec: 'YOK / GENEL GÖRÜŞME', surecDurumu: '' };
+};
+
 export const ZIYARET_TEMPLATE_COLUMNS = [
   { header: 'ZİYARET TARİHİ', key: 'ziyaretTarihi' },
   { header: 'TESİS', key: 'tesis' },
@@ -49,6 +93,8 @@ export const ZIYARET_TEMPLATE_COLUMNS = [
   { header: 'TELEFON', key: 'telefon' },
   { header: 'E POSTA', key: 'eposta' },
   { header: 'ZİYARET SONUCU', key: 'ziyaretSonucu' },
+  { header: 'TEKLİF / SÖZLEŞME', key: 'surec' },
+  { header: 'SÜREÇ DURUMU', key: 'surecDurumu' },
   { header: 'AÇIKLAMA', key: 'aciklama' }
 ];
 
@@ -354,6 +400,26 @@ export const parseExcelVisits = (file, facilities = []) => {
           else if (rawSonuc.includes('OLUMSUZ')) normalizedSonuc = 'OLUMSUZ';
           else if (rawSonuc.includes('DEVAM')) normalizedSonuc = 'GÖRÜŞME DEVAM EDİYOR';
 
+          const rawSurec = getVal('TEKLİF / SÖZLEŞME', 'TEKLIF / SOZLESME', 'TEKLİF/SÖZLEŞME', 'SÜREÇ', 'SUREC').toLocaleUpperCase('tr-TR');
+          let normalizedSurec = '';
+          if (rawSurec.includes('TEKLİF') || rawSurec.includes('TEKLIF')) normalizedSurec = 'TEKLİF';
+          else if (rawSurec.includes('SÖZLEŞ') || rawSurec.includes('SOZLES')) normalizedSurec = 'SÖZLEŞME';
+          else if (rawSurec.includes('GENEL') || rawSurec.includes('YOK')) normalizedSurec = 'YOK / GENEL GÖRÜŞME';
+
+          const rawDurum = getVal('SÜREÇ DURUMU', 'SUREC DURUMU', 'DURUM').toLocaleUpperCase('tr-TR');
+          let normalizedDurum = rawDurum;
+          if (!normalizedSurec && normalizedDurum) {
+            if (normalizedDurum.includes('TEKLİF') || normalizedDurum.includes('TEKLIF')) normalizedSurec = 'TEKLİF';
+            else if (normalizedDurum.includes('SÖZLEŞ') || normalizedDurum.includes('SOZLES')) normalizedSurec = 'SÖZLEŞME';
+          }
+
+          // Otomatik tamamlama / fallback
+          if (!normalizedSurec && !normalizedDurum) {
+            const eff = getEffectiveSurec({ ziyaretSonucu: normalizedSonuc });
+            normalizedSurec = eff.surec;
+            normalizedDurum = eff.surecDurumu;
+          }
+
           matchedVisits.push({
             facilityId: matchedFac.id,
             tesisAdi: matchedFac.tesis,
@@ -366,6 +432,8 @@ export const parseExcelVisits = (file, facilities = []) => {
             telefon: getVal('TELEFON', 'TEL', 'GSM'),
             eposta: getVal('E POSTA', 'E-POSTA', 'EPOSTA', 'EMAIL', 'MAİL'),
             ziyaretSonucu: normalizedSonuc,
+            surec: normalizedSurec || 'YOK / GENEL GÖRÜŞME',
+            surecDurumu: normalizedDurum || '',
             aciklama: getVal('AÇIKLAMA', 'ACIKLAMA', 'AÇIKLAMA NOT', 'NOT')
           });
         });
@@ -425,6 +493,7 @@ export const exportToExcel = (facilities, visits = [], fileName = 'Banja_Saha_Ve
 
   const visitRows = visits.map(v => {
     const fac = facilities.find(f => f.id === v.facilityId) || {};
+    const eff = getEffectiveSurec(v);
     return {
       'ZİYARET TARİHİ': v.ziyaretTarihi ? formatDateDisplay(v.ziyaretTarihi) : '',
       'TESİS': fac.tesis || v.tesisAdi || '',
@@ -436,6 +505,8 @@ export const exportToExcel = (facilities, visits = [], fileName = 'Banja_Saha_Ve
       'TELEFON': v.telefon || '',
       'E POSTA': v.eposta || '',
       'ZİYARET SONUCU': v.ziyaretSonucu || '',
+      'TEKLİF / SÖZLEŞME': v.surec || eff.surec || '',
+      'SÜREÇ DURUMU': v.surecDurumu || eff.surecDurumu || '',
       'AÇIKLAMA': v.aciklama || ''
     };
   });

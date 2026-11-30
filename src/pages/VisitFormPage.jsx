@@ -1,7 +1,17 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useData } from '../context/DataContext';
 import { Save, Smartphone, Trash2, Calendar, User, FileSpreadsheet, Upload, Search, X, Edit, Check, ChevronDown } from 'lucide-react';
-import { downloadEmptyVisitTemplate, parseExcelVisits, sortVisitsLatestFirst, formatDateDisplay, normalizeDateToISO } from '../utils/excelExport';
+import {
+  downloadEmptyVisitTemplate,
+  parseExcelVisits,
+  sortVisitsLatestFirst,
+  formatDateDisplay,
+  normalizeDateToISO,
+  SUREC_TURLERI,
+  TEKLIF_DURUMLARI,
+  SOZLESME_DURUMLARI,
+  getEffectiveSurec
+} from '../utils/excelExport';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 const parseSelectedEmployeeList = (val) => {
@@ -57,6 +67,8 @@ const VisitFormPage = () => {
     telefon: '',
     eposta: '',
     ziyaretSonucu: '',
+    surec: 'YOK / GENEL GÖRÜŞME',
+    surecDurumu: '',
     aciklama: ''
   });
 
@@ -67,6 +79,7 @@ const VisitFormPage = () => {
       const matchedFac =
         location.state?.facility ||
         facilities.find(f => f.id === incomingVisit.facilityId);
+      const eff = getEffectiveSurec(incomingVisit);
       setEditingVisitId(incomingVisit.id);
       setFacilitySearch(matchedFac?.tesis || incomingVisit.tesisAdi || '');
       setFormData({
@@ -80,6 +93,8 @@ const VisitFormPage = () => {
         telefon: incomingVisit.telefon || '',
         eposta: incomingVisit.eposta || '',
         ziyaretSonucu: incomingVisit.ziyaretSonucu || '',
+        surec: incomingVisit.surec || eff.surec || 'YOK / GENEL GÖRÜŞME',
+        surecDurumu: incomingVisit.surecDurumu || eff.surecDurumu || '',
         aciklama: incomingVisit.aciklama || ''
       });
     }
@@ -203,7 +218,53 @@ const VisitFormPage = () => {
       return;
     }
 
+    if (name === 'surec') {
+      setFormData(prev => {
+        let newDurum = '';
+        let newSonuc = prev.ziyaretSonucu;
+        if (value === 'TEKLİF') {
+          newDurum = 'TEKLİF VERİLDİ';
+          newSonuc = 'TEKLİF VERİLDİ';
+        } else if (value === 'SÖZLEŞME') {
+          newDurum = 'SÖZLEŞME GÖNDERİLDİ';
+        } else {
+          newDurum = '';
+        }
+        return {
+          ...prev,
+          surec: value,
+          surecDurumu: newDurum,
+          ziyaretSonucu: newSonuc
+        };
+      });
+      return;
+    }
+
+    if (name === 'surecDurumu') {
+      setFormData(prev => {
+        let newSonuc = prev.ziyaretSonucu;
+        if (value === 'TEKLİF VERİLDİ') newSonuc = 'TEKLİF VERİLDİ';
+        else if (value === 'SÖZLEŞME İMZALANDI') newSonuc = 'SÖZLEŞME İMZALANDI';
+        else if (value.includes('KABUL EDİLMEDİ')) newSonuc = 'OLUMSUZ';
+        else if (value.includes('İNCELENİYOR') || value.includes('REVİZE')) newSonuc = 'GÖRÜŞME DEVAM EDİYOR';
+        return {
+          ...prev,
+          surecDurumu: value,
+          ziyaretSonucu: newSonuc
+        };
+      });
+      return;
+    }
+
     setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSetSurecDirect = (val) => {
+    handleChange({ target: { name: 'surec', value: val } });
+  };
+
+  const handleSetSurecDurumuDirect = (val) => {
+    handleChange({ target: { name: 'surecDurumu', value: val } });
   };
 
   const handleSubmit = (e) => {
@@ -246,12 +307,15 @@ const VisitFormPage = () => {
       telefon: '',
       eposta: '',
       ziyaretSonucu: '',
+      surec: 'YOK / GENEL GÖRÜŞME',
+      surecDurumu: '',
       aciklama: ''
     });
   };
 
   const handleLoadVisitForEdit = (v) => {
     const fac = facilities.find(f => f.id === v.facilityId);
+    const eff = getEffectiveSurec(v);
     setEditingVisitId(v.id);
     setFacilitySearch(fac?.tesis || v.tesisAdi || '');
     setFormData({
@@ -265,6 +329,8 @@ const VisitFormPage = () => {
       telefon: v.telefon || '',
       eposta: v.eposta || '',
       ziyaretSonucu: v.ziyaretSonucu || '',
+      surec: v.surec || eff.surec || 'YOK / GENEL GÖRÜŞME',
+      surecDurumu: v.surecDurumu || eff.surecDurumu || '',
       aciklama: v.aciklama || ''
     });
   };
@@ -618,6 +684,157 @@ const VisitFormPage = () => {
               ))}
             </select>
           </div>
+
+          {/* 10. TEKLİF / SÖZLEŞME AŞAMASI */}
+          <div className="form-group">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+              <label style={{ margin: 0 }}>TEKLİF / SÖZLEŞME AŞAMASI</label>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Süreç Takibi</span>
+            </div>
+            <select
+              className="form-control"
+              name="surec"
+              value={formData.surec}
+              onChange={handleChange}
+            >
+              {SUREC_TURLERI.map(st => (
+                <option key={st} value={st}>{st}</option>
+              ))}
+            </select>
+            <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.45rem', flexWrap: 'wrap' }}>
+              {SUREC_TURLERI.map(st => {
+                const isSelected = (formData.surec || 'YOK / GENEL GÖRÜŞME') === st;
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => handleSetSurecDirect(st)}
+                    style={{
+                      padding: '0.22rem 0.55rem',
+                      borderRadius: '12px',
+                      fontSize: '0.72rem',
+                      fontWeight: isSelected ? 700 : 500,
+                      cursor: 'pointer',
+                      border: isSelected ? '1px solid var(--primary-color)' : '1px solid var(--border-color)',
+                      backgroundColor: isSelected ? 'rgba(0, 210, 255, 0.16)' : 'var(--card-sub-bg)',
+                      color: isSelected ? 'var(--primary-color)' : 'var(--text-muted)'
+                    }}
+                  >
+                    {st === 'TEKLİF' ? '📋 Teklif' : st === 'SÖZLEŞME' ? '📑 Sözleşme' : ' Genel'}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 11. SÜREÇ DURUMU (TEKLİF / SÖZLEŞME SEÇİMİNE GÖRE DİNAMİK) */}
+          <div className="form-group">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+              <label style={{ margin: 0 }}>SÜREÇ DURUMU</label>
+              <span style={{ fontSize: '0.72rem', color: formData.surec === 'TEKLİF' ? 'var(--primary-color)' : formData.surec === 'SÖZLEŞME' ? 'var(--accent-lime)' : 'var(--text-muted)' }}>
+                {formData.surec === 'TEKLİF' ? 'Teklif Durumu' : formData.surec === 'SÖZLEŞME' ? 'Sözleşme Durumu' : 'Genel Görüşme'}
+              </span>
+            </div>
+
+            {formData.surec === 'TEKLİF' ? (
+              <>
+                <select
+                  className="form-control"
+                  name="surecDurumu"
+                  value={formData.surecDurumu}
+                  onChange={handleChange}
+                  style={{ borderColor: 'rgba(0, 210, 255, 0.4)' }}
+                >
+                  <option value="">Durum Seçiniz...</option>
+                  {TEKLIF_DURUMLARI.map(td => (
+                    <option key={td} value={td}>{td}</option>
+                  ))}
+                </select>
+                <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.45rem', flexWrap: 'wrap' }}>
+                  {TEKLIF_DURUMLARI.map(td => {
+                    const isSelected = formData.surecDurumu === td;
+                    const isRevize = td.includes('REVİZE');
+                    const isKabul = td.includes('KABUL EDİLDİ');
+                    const isRed = td.includes('KABUL EDİLMEDİ');
+                    const color = isRevize ? '#f59e0b' : isKabul ? '#10b981' : isRed ? '#ef4444' : '#00d2ff';
+                    return (
+                      <button
+                        key={td}
+                        type="button"
+                        onClick={() => handleSetSurecDurumuDirect(td)}
+                        style={{
+                          padding: '0.22rem 0.55rem',
+                          borderRadius: '12px',
+                          fontSize: '0.71rem',
+                          fontWeight: isSelected ? 700 : 500,
+                          cursor: 'pointer',
+                          border: `1px solid ${isSelected ? color : 'var(--border-color)'}`,
+                          backgroundColor: isSelected ? `${color}25` : 'var(--card-sub-bg)',
+                          color: isSelected ? color : 'var(--text-muted)'
+                        }}
+                      >
+                        {td}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : formData.surec === 'SÖZLEŞME' ? (
+              <>
+                <select
+                  className="form-control"
+                  name="surecDurumu"
+                  value={formData.surecDurumu}
+                  onChange={handleChange}
+                  style={{ borderColor: 'rgba(182, 255, 0, 0.4)' }}
+                >
+                  <option value="">Durum Seçiniz...</option>
+                  {SOZLESME_DURUMLARI.map(sd => (
+                    <option key={sd} value={sd}>{sd}</option>
+                  ))}
+                </select>
+                <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.45rem', flexWrap: 'wrap' }}>
+                  {SOZLESME_DURUMLARI.map(sd => {
+                    const isSelected = formData.surecDurumu === sd;
+                    const isRevize = sd.includes('REVİZE');
+                    const isImzalandi = sd.includes('İMZALANDI');
+                    const isRed = sd.includes('KABUL EDİLMEDİ');
+                    const color = isRevize ? '#f59e0b' : isImzalandi ? 'var(--accent-lime)' : isRed ? '#ef4444' : '#38bdf8';
+                    return (
+                      <button
+                        key={sd}
+                        type="button"
+                        onClick={() => handleSetSurecDurumuDirect(sd)}
+                        style={{
+                          padding: '0.22rem 0.55rem',
+                          borderRadius: '12px',
+                          fontSize: '0.71rem',
+                          fontWeight: isSelected ? 700 : 500,
+                          cursor: 'pointer',
+                          border: `1px solid ${isSelected ? color : 'var(--border-color)'}`,
+                          backgroundColor: isSelected ? `${color}25` : 'var(--card-sub-bg)',
+                          color: isSelected ? color : 'var(--text-muted)'
+                        }}
+                      >
+                        {sd}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <div style={{
+                padding: '0.55rem 0.85rem',
+                fontSize: '0.84rem',
+                color: 'var(--text-muted)',
+                backgroundColor: 'var(--card-sub-bg)',
+                borderRadius: '8px',
+                border: '1px dashed var(--border-color)'
+              }}>
+                Genel Görüşme (Teklif / Sözleşme süreci seçilmedi)
+              </div>
+            )}
+          </div>
         </div>
 
         {/* 10. AÇIKLAMA */}
@@ -687,7 +904,7 @@ const VisitFormPage = () => {
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                     <User size={13} /> {v.ziyaretEden} • {v.kontakKisi} {v.kontakUnvan ? `(${v.kontakUnvan})` : ''}
                   </div>
-                  {(v.ziyaretSebebi || v.gorusmeSekli || v.ziyaretSonucu) && (
+                  {(v.ziyaretSebebi || v.gorusmeSekli || v.ziyaretSonucu || v.surecDurumu) && (
                     <div style={{ marginBottom: '0.4rem', display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
                       {v.ziyaretSebebi && (
                         <span className="badge badge-neutral" style={{ fontSize: '0.72rem' }}>{v.ziyaretSebebi}</span>
@@ -697,6 +914,19 @@ const VisitFormPage = () => {
                       )}
                       {v.ziyaretSonucu && (
                         <span className="badge badge-warning" style={{ fontSize: '0.72rem' }}>{v.ziyaretSonucu}</span>
+                      )}
+                      {v.surecDurumu && (
+                        <span
+                          className="badge"
+                          style={{
+                            fontSize: '0.72rem',
+                            backgroundColor: v.surecDurumu.includes('REVİZE') ? 'rgba(245, 158, 11, 0.2)' : v.surecDurumu.includes('KABUL') || v.surecDurumu.includes('İMZALANDI') ? 'rgba(16, 185, 129, 0.2)' : v.surecDurumu.includes('RED') || v.surecDurumu.includes('OLUMSUZ') ? 'rgba(239, 68, 68, 0.2)' : 'rgba(0, 210, 255, 0.2)',
+                            color: v.surecDurumu.includes('REVİZE') ? '#f59e0b' : v.surecDurumu.includes('KABUL') || v.surecDurumu.includes('İMZALANDI') ? '#10b981' : v.surecDurumu.includes('RED') || v.surecDurumu.includes('OLUMSUZ') ? '#ef4444' : '#00d2ff',
+                            border: '1px solid currentColor'
+                          }}
+                        >
+                          {v.surecDurumu}
+                        </span>
                       )}
                     </div>
                   )}
