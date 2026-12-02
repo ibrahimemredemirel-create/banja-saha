@@ -152,7 +152,6 @@ const FacilityListPage = () => {
                   value={filterTesis}
                   onChange={(e) => setFilterTesis(e.target.value)}
                   placeholder="Tesis adı yazarak ara..."
-                  disabled={Boolean(filterIl || filterKortTuru)}
                   style={{ width: '100%', paddingLeft: '2.35rem' }}
                 />
               </div>
@@ -164,7 +163,6 @@ const FacilityListPage = () => {
                 className="form-control"
                 value={filterIl}
                 onChange={(e) => setFilterIl(e.target.value)}
-                disabled={Boolean(isTesisActive || filterKortTuru)}
               >
                 <option value="">Tüm İller</option>
                 {registeredIller.map(il => (
@@ -179,7 +177,6 @@ const FacilityListPage = () => {
                 className="form-control"
                 value={filterKortTuru}
                 onChange={(e) => setFilterKortTuru(e.target.value)}
-                disabled={Boolean(isTesisActive || filterIl)}
               >
                 <option value="">Tümü (Açık & Kapalı)</option>
                 <option value="AÇIK KORT">AÇIK KORT</option>
