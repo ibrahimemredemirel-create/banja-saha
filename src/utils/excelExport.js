@@ -467,10 +467,11 @@ export const buildFacilityRows = (facilities, visits = []) => {
 
     const rowData = {
       ...f,
+      kategori: normalizeKategori(f.kategori),
       kayitTarihi: f.kayitTarihi ? formatDateDisplay(f.kayitTarihi) : '',
       toplamKort: getEffectiveToplamKort(f),
       sonZiyaretTarihi: latestVisit.ziyaretTarihi ? formatDateDisplay(latestVisit.ziyaretTarihi) : '',
-      sonZiyaretSonucu: latestVisit.ziyaretSonucu || ''
+      sonZiyaretSonucu: latestVisit.surecDurumu || latestVisit.ziyaretSonucu || ''
     };
 
     const formattedRow = {};
@@ -479,6 +480,47 @@ export const buildFacilityRows = (facilities, visits = []) => {
     });
     return formattedRow;
   });
+};
+
+export const exportFacilitiesToExcel = (facilities = [], fileName) => {
+  const sorted = [...facilities].sort((a, b) => (parseInt(a.sir || 0) - parseInt(b.sir || 0)));
+  const headers = TESIS_TEMPLATE_COLUMNS.map(c => c.header);
+
+  const rows = sorted.map(f => {
+    const rowData = {
+      ...f,
+      kategori: normalizeKategori(f.kategori),
+      kayitTarihi: f.kayitTarihi ? formatDateDisplay(f.kayitTarihi) : '',
+      acikKort: f.acikKort !== '' && f.acikKort !== undefined ? f.acikKort : 0,
+      kapaliKort: f.kapaliKort !== '' && f.kapaliKort !== undefined ? f.kapaliKort : 0,
+      doubleKort: f.doubleKort !== '' && f.doubleKort !== undefined ? f.doubleKort : 0,
+      singleKort: f.singleKort !== '' && f.singleKort !== undefined ? f.singleKort : 0,
+      toplamKort: getEffectiveToplamKort(f)
+    };
+
+    const formattedRow = {};
+    TESIS_TEMPLATE_COLUMNS.forEach(col => {
+      formattedRow[col.header] = rowData[col.key] ?? '';
+    });
+    return formattedRow;
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
+
+  ws['!cols'] = headers.map(h => {
+    const maxLen = rows.reduce((max, r) => {
+      const valLen = String(r[h] ?? '').length;
+      return Math.max(max, valLen);
+    }, h.length);
+    return { wch: Math.min(Math.max(maxLen + 4, 14), 50) };
+  });
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Kayitli Tesisler');
+
+  const today = new Date().toISOString().split('T')[0];
+  const outputName = fileName || `Banja_Kayitli_Tesisler_${today}.xlsx`;
+  XLSX.writeFile(wb, outputName);
 };
 
 export const exportToExcel = (facilities, visits = [], fileName = 'Banja_Saha_Veriler.xlsx') => {

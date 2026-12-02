@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useData } from '../context/DataContext';
-import { Edit, Trash2, RotateCcw, Search } from 'lucide-react';
+import { Edit, Trash2, RotateCcw, Search, FileSpreadsheet } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { getEffectiveToplamKort, formatDateDisplay, normalizeKategori } from '../utils/excelExport';
+import { getEffectiveToplamKort, formatDateDisplay, normalizeKategori, exportFacilitiesToExcel } from '../utils/excelExport';
 
 const FacilityListPage = () => {
   const { facilities, deleteFacility } = useData();
@@ -54,6 +54,14 @@ const FacilityListPage = () => {
     }
   };
 
+  const handleExportExcel = () => {
+    if (filteredFacilities.length === 0) {
+      alert('Dışa aktarılacak tesis kaydı bulunmuyor.');
+      return;
+    }
+    exportFacilitiesToExcel(filteredFacilities);
+  };
+
   const resetFilters = () => {
     setFilterTesis('');
     setFilterIl('');
@@ -62,7 +70,7 @@ const FacilityListPage = () => {
 
   return (
     <div className="page-flex-container">
-      {/* Üst Filtreler ve Düzenle / Sil Aksiyon Barı (Sabit kalır) */}
+      {/* Üst Filtreler ve Düzenle / Excel'e Aktar / Sil Aksiyon Barı (Sabit kalır) */}
       <div className="sticky-filter-section">
         <div className="dashboard-card" style={{ marginBottom: 0 }}>
           <div className="header-flex" style={{ marginBottom: '0.75rem', flexWrap: 'wrap', gap: '1rem' }}>
@@ -73,8 +81,8 @@ const FacilityListPage = () => {
               </h2>
             </div>
 
-            {/* Üstte Düzenle ve Sil Seçenekleri */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            {/* Üstte Düzenle, Excel'e Aktar ve Sil Seçenekleri */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
               {selectedFacility && (
                 <span className="badge badge-success" style={{ marginRight: '0.25rem' }}>
                   Seçili: {selectedFacility.tesis}
@@ -88,6 +96,19 @@ const FacilityListPage = () => {
               >
                 <Edit size={16} />
                 DÜZENLE
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={handleExportExcel}
+                style={{
+                  color: 'var(--accent-lime)',
+                  borderColor: 'color-mix(in srgb, var(--accent-lime) 55%, transparent)'
+                }}
+                title="Kayıtlı tesislerin tüm sütunlarını Excel (.xlsx) dosyası olarak dışa aktar"
+              >
+                <FileSpreadsheet size={16} />
+                EXCEL'E AKTAR
               </button>
               <button
                 type="button"
